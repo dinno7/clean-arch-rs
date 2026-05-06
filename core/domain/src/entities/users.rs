@@ -1,0 +1,135 @@
+use chrono::{DateTime, Utc};
+
+use crate::{
+    errors::users::UserErrors,
+    value_objects::{email::Email, user_roles::UserRole},
+};
+
+type Result<T> = std::result::Result<T, UserErrors>;
+
+#[derive(Debug, Clone)]
+pub struct User {
+    pub id: uuid::Uuid,
+    pub name: String,
+    pub email: Email,
+    pub verified: bool,
+    pub password_hash: String,
+    pub verification_token: String,
+    pub token_expires_at: DateTime<Utc>,
+    pub role: UserRole,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+impl User {
+    pub fn new(
+        name: &str,
+        email: &str,
+        password_hash: &str,
+        verification_token: &str,
+        token_expires_at: DateTime<Utc>,
+    ) -> Result<User> {
+        if name.trim().is_empty() {
+            return Err(UserErrors::InvalidNameOfUser("Name cannot be empty".into()));
+        }
+        if name.len() > 200 {
+            return Err(UserErrors::InvalidNameOfUser(
+                "Name too long (max 200)".into(),
+            ));
+        }
+        let email = Email::new(email)?;
+
+        let now = Utc::now();
+
+        Ok(User {
+            id: uuid::Uuid::now_v7(),
+            email,
+            role: UserRole::User,
+            verified: false,
+            name: name.to_string(),
+            password_hash: password_hash.to_string(),
+            token_expires_at,
+            verification_token: verification_token.to_string(),
+            created_at: now,
+            updated_at: now,
+        })
+    }
+
+    fn promote_user(&mut self) -> Result<()> {
+        if self.role == UserRole::Admin {
+            return Err(UserErrors::AlreadyAdmin);
+        }
+
+        self.role = UserRole::Admin;
+        Ok(())
+    }
+
+    fn verify(&mut self) -> Result<()> {
+        if self.verified {
+            return Err(UserErrors::AlreadyVerified);
+        }
+
+        self.verified = true;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::errors::users::UserErrors;
+
+    fn new_user() -> User {
+        User::new("dinno", "dinno@gmail.com", "1234", "token", Utc::now()).unwrap()
+    }
+
+    #[test]
+    fn create_new_user() {
+        let token_expires_at = Utc::now();
+
+        let before = Utc::now();
+        let user = User::new(
+            "dinno",
+            "dinno@gmail.com",
+            "1234",
+            "token",
+            token_expires_at,
+        )
+        .unwrap();
+        let after = Utc::now();
+
+        assert!(!user.verified);
+        assert!(!uuid::Uuid::is_nil(&user.id));
+        assert_eq!(user.email.value(), "dinno@gmail.com");
+        assert_eq!(user.token_expires_at, token_expires_at);
+        assert_eq!(user.name, "dinno");
+        assert_eq!(user.verification_token, "token");
+        assert_eq!(user.password_hash, "1234");
+        assert_eq!(user.role, UserRole::User);
+        assert_eq!(user.created_at, user.updated_at);
+        assert!(user.created_at >= before && user.created_at <= after);
+        assert!(user.updated_at >= before && user.updated_at <= after);
+    }
+
+    #[test]
+    fn promote_user() {
+        let mut user = new_user();
+
+        user.promote_user().unwrap();
+        assert_eq!(user.role, UserRole::Admin);
+
+        let res = user.promote_user();
+        assert_eq!(res, Err(UserErrors::AlreadyAdmin));
+    }
+
+    #[test]
+    fn verify_user() {
+        let mut user = new_user();
+
+        user.verify().unwrap();
+        assert!(user.verified);
+
+        let res = user.verify();
+        assert_eq!(res, Err(UserErrors::AlreadyVerified));
+    }
+}
