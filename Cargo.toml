@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+
+members = [
+  "bins/web-server",
+  "core/domain",
+  "core/shared",
+  "core/adapters",
+  "core/application",
+  "core/infrastructure",
+]
+
+[workspace.dependencies]
