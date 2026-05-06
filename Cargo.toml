@@ -11,3 +11,6 @@ members = [
 ]
 
 [workspace.dependencies]
+uuid = "1.23.1"
+chrono = "0.4.44"
+thiserror = "2.0.18"
