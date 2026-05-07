@@ -1,3 +1,4 @@
+use crate::Result;
 use std::fmt::Display;
 
 use crate::errors::email::EmailErrors;
@@ -5,16 +6,14 @@ use crate::errors::email::EmailErrors;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Email(String);
 
-type Result<T> = std::result::Result<T, EmailErrors>;
-
 impl Email {
     pub fn new(email: &str) -> Result<Self> {
         if email.is_empty() {
-            return Err(EmailErrors::Empty);
+            return Err(EmailErrors::Empty.into());
         }
 
         if !email.contains("@") {
-            return Err(EmailErrors::Invalid(email.to_string()));
+            return Err(EmailErrors::Invalid(email.to_string()).into());
         }
         let normalized_email = email.trim().to_lowercase();
 
@@ -39,10 +38,13 @@ mod tests {
     #[test]
     fn check_invalid_email() {
         let e = Email::new("");
-        assert_eq!(e, Err(EmailErrors::Empty));
+        assert_eq!(e, Err(EmailErrors::Empty.into()));
 
         let e = Email::new("invalidemail");
-        assert_eq!(e, Err(EmailErrors::Invalid("invalidemail".to_string())));
+        assert_eq!(
+            e,
+            Err(EmailErrors::Invalid("invalidemail".to_string()).into())
+        );
     }
 
     #[test]

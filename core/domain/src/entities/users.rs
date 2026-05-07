@@ -1,11 +1,10 @@
+use crate::Result;
 use chrono::{DateTime, Utc};
 
 use crate::{
     errors::users::UserErrors,
     value_objects::{email::Email, user_roles::UserRole},
 };
-
-type Result<T> = std::result::Result<T, UserErrors>;
 
 #[derive(Debug, Clone)]
 pub struct User {
@@ -21,6 +20,8 @@ pub struct User {
     pub updated_at: DateTime<Utc>,
 }
 
+const LEN_MAX_NAME_OF_USER: usize = 256;
+
 impl User {
     pub fn new(
         name: &str,
@@ -30,12 +31,10 @@ impl User {
         token_expires_at: DateTime<Utc>,
     ) -> Result<User> {
         if name.trim().is_empty() {
-            return Err(UserErrors::InvalidNameOfUser("Name cannot be empty".into()));
+            return Err(UserErrors::NameOfUserEmpty.into());
         }
-        if name.len() > 200 {
-            return Err(UserErrors::InvalidNameOfUser(
-                "Name too long (max 200)".into(),
-            ));
+        if name.len() > LEN_MAX_NAME_OF_USER {
+            return Err(UserErrors::NameOfUserTooLong(LEN_MAX_NAME_OF_USER).into());
         }
         let email = Email::new(email)?;
 
@@ -57,7 +56,7 @@ impl User {
 
     fn promote_user(&mut self) -> Result<()> {
         if self.role == UserRole::Admin {
-            return Err(UserErrors::AlreadyAdmin);
+            return Err(UserErrors::AlreadyAdmin.into());
         }
 
         self.role = UserRole::Admin;
@@ -66,7 +65,7 @@ impl User {
 
     fn verify(&mut self) -> Result<()> {
         if self.verified {
-            return Err(UserErrors::AlreadyVerified);
+            return Err(UserErrors::AlreadyVerified.into());
         }
 
         self.verified = true;
@@ -77,7 +76,7 @@ impl User {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::errors::users::UserErrors;
+    use crate::errors::{DomainErrors, users::UserErrors};
 
     fn new_user() -> User {
         User::new("dinno", "dinno@gmail.com", "1234", "token", Utc::now()).unwrap()
@@ -119,7 +118,7 @@ mod tests {
         assert_eq!(user.role, UserRole::Admin);
 
         let res = user.promote_user();
-        assert_eq!(res, Err(UserErrors::AlreadyAdmin));
+        assert_eq!(res, Err(DomainErrors::User(UserErrors::AlreadyAdmin)));
     }
 
     #[test]
@@ -130,6 +129,6 @@ mod tests {
         assert!(user.verified);
 
         let res = user.verify();
-        assert_eq!(res, Err(UserErrors::AlreadyVerified));
+        assert_eq!(res, Err(DomainErrors::User(UserErrors::AlreadyVerified)));
     }
 }

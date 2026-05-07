@@ -7,8 +7,10 @@ pub enum UserErrors {
     #[error("Email not valid: {0}")]
     InvalidEmail(#[from] EmailErrors),
 
-    #[error("Name of the user is not valid: {0}")]
-    InvalidNameOfUser(String),
+    #[error("Name of user can not exceed {0} characters")]
+    NameOfUserTooLong(usize),
+    #[error("Name of user can not be empty")]
+    NameOfUserEmpty,
     #[error("Role {0} is not valid")]
     InvalidUserRole(String),
     #[error("User already is an Admin")]
