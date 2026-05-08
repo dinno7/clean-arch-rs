@@ -1,7 +1,7 @@
-use application::{Result, users_repository::UserRepository};
+use application::{Result, ports::UserRepository};
 use async_trait::async_trait;
 use domain::entities::users::User;
-use sqlx::PgPool;
+use sqlx::{PgPool, query_as};
 
 use crate::persistence::postgres::users::entity::UserEntity;
 
@@ -42,5 +42,24 @@ impl UserRepository for UserRepoPG {
 
         let user: User = user_entity.try_into()?;
         Ok(user)
+    }
+
+    async fn get_by_email(&self, email: &str) -> Result<Option<User>> {
+        let user_entity = query_as!(
+            UserEntity,
+            r#"
+            SELECT * FROM users WHERE email = $1;
+            "#,
+            email
+        )
+        .fetch_optional(&self.db)
+        .await
+        .map_err(|e| application::AppError::Internal(e.into()))?;
+
+        match user_entity.map(User::try_from) {
+            Some(Ok(u)) => Ok(Some(u)),
+            Some(Err(e)) => Err(e),
+            None => Ok(None),
+        }
     }
 }

@@ -1,2 +1,5 @@
-pub mod hasher;
-pub mod users_repository;
+mod hasher;
+mod users_repository;
+
+pub use hasher::*;
+pub use users_repository::*;
