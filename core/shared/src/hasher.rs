@@ -1,9 +1,8 @@
-use application::{AppError, Result, hasher::Hasher};
+use application::{AppError, Result, ports::Hasher};
 use argon2::{
     Argon2, PasswordHash, PasswordHasher, PasswordVerifier,
     password_hash::{Error, SaltString, rand_core::OsRng},
 };
-use async_trait::async_trait;
 use thiserror::Error;
 
 #[derive(Debug)]
