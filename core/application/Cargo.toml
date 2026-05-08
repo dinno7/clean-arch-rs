@@ -11,3 +11,7 @@ uuid = { workspace = true, features = ["v7", "fast-rng"] }
 async-trait = { workspace = true }
 rand = { workspace = true }
 anyhow = { workspace = true }
+tokio = { workspace = true, features = ["test-util", "macros"] }
+
+[dev-dependencies]
+mockall = { workspace = true }
