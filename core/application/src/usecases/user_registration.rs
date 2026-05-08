@@ -4,7 +4,11 @@ use chrono::{Duration, Utc};
 use domain::entities::users::User;
 use rand::{RngExt, distr::Alphabetic};
 
-use crate::{Result, dto::RegisterUserInput, hasher::Hasher, users_repository::UserRepository};
+use crate::{
+    Result,
+    dto::RegisterUserInput,
+    ports::{Hasher, UserRepository},
+};
 
 pub struct UserRegistrationUseCase {
     hasher: Arc<dyn Hasher>,
@@ -26,7 +30,13 @@ impl UserRegistrationUseCase {
             password,
         }: RegisterUserInput,
     ) -> Result<()> {
-        // TODO: Check for user existence
+        // NOTE: Check for user existence
+        let user = self.user_repo.get_by_email(&email).await?;
+        if user.is_some() {
+            return Err(crate::AppError::Conflict(format!(
+                "User with {email} email already exists"
+            )));
+        }
 
         // NOTE: Hash password
         let pwd_hashed = self.hasher.hash(&password)?;
