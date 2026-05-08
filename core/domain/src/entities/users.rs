@@ -13,8 +13,8 @@ pub struct User {
     pub email: Email,
     pub verified: bool,
     pub password_hash: String,
-    pub verification_token: String,
-    pub token_expires_at: DateTime<Utc>,
+    pub verification_token: Option<String>,
+    pub token_expires_at: Option<DateTime<Utc>>,
     pub role: UserRole,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -24,11 +24,12 @@ const LEN_MAX_NAME_OF_USER: usize = 256;
 
 impl User {
     pub fn new(
+        id: uuid::Uuid,
         name: &str,
         email: &str,
         password_hash: &str,
-        verification_token: &str,
-        token_expires_at: DateTime<Utc>,
+        verification_token: Option<&str>,
+        token_expires_at: Option<DateTime<Utc>>,
     ) -> Result<User> {
         if name.trim().is_empty() {
             return Err(UserErrors::NameOfUserEmpty.into());
@@ -41,14 +42,14 @@ impl User {
         let now = Utc::now();
 
         Ok(User {
-            id: uuid::Uuid::now_v7(),
+            id,
             email,
             role: UserRole::User,
             verified: false,
             name: name.to_string(),
             password_hash: password_hash.to_string(),
+            verification_token: verification_token.map(|t| t.to_string()),
             token_expires_at,
-            verification_token: verification_token.to_string(),
             created_at: now,
             updated_at: now,
         })
@@ -79,7 +80,15 @@ mod tests {
     use crate::errors::{DomainErrors, users::UserErrors};
 
     fn new_user() -> User {
-        User::new("dinno", "dinno@gmail.com", "1234", "token", Utc::now()).unwrap()
+        User::new(
+            uuid::Uuid::now_v7(),
+            "dinno",
+            "dinno@gmail.com",
+            "1234",
+            Some("token"),
+            Some(Utc::now()),
+        )
+        .unwrap()
     }
 
     #[test]
@@ -88,11 +97,12 @@ mod tests {
 
         let before = Utc::now();
         let user = User::new(
+            uuid::Uuid::now_v7(),
             "dinno",
             "dinno@gmail.com",
             "1234",
-            "token",
-            token_expires_at,
+            Some("token"),
+            Some(token_expires_at),
         )
         .unwrap();
         let after = Utc::now();
@@ -100,9 +110,9 @@ mod tests {
         assert!(!user.verified);
         assert!(!uuid::Uuid::is_nil(&user.id));
         assert_eq!(user.email.value(), "dinno@gmail.com");
-        assert_eq!(user.token_expires_at, token_expires_at);
+        assert_eq!(user.token_expires_at, Some(token_expires_at));
         assert_eq!(user.name, "dinno");
-        assert_eq!(user.verification_token, "token");
+        assert_eq!(user.verification_token, Some("token".to_string()));
         assert_eq!(user.password_hash, "1234");
         assert_eq!(user.role, UserRole::User);
         assert_eq!(user.created_at, user.updated_at);
