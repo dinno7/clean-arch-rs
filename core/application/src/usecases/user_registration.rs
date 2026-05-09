@@ -10,6 +10,7 @@ use crate::{
     ports::{Hasher, UserRepository},
 };
 
+#[derive(Clone)]
 pub struct UserRegistrationUseCase {
     hasher: Arc<dyn Hasher>,
     user_repo: Arc<dyn UserRepository>,
