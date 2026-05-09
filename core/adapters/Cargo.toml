@@ -4,3 +4,9 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+domain = { path = "../../core/domain" }
+application = { path = "../../core/application" }
+shared = { path = "../../core/shared" }
+axum = { workspace = true, features = ["macros"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
